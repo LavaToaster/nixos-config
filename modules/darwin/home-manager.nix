@@ -50,7 +50,7 @@ in
   # Enable home-manager
   home-manager = {
     useGlobalPkgs = true;
-    backupFileExtension = ".bak";
+    backupFileExtension = "bak";
     extraSpecialArgs = { inherit userConfig; };
     users.${user} = import ../../home;
   };

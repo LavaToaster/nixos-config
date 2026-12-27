@@ -11,6 +11,7 @@ switch *args: (build args)
     # See https://github.com/nix-darwin/nix-darwin/issues/1457 on why we need sudo
     sudo ./result/sw/bin/darwin-rebuild switch --impure --flake .#{{system}} {{args}}
     unlink ./result
+    python3 scripts/unquarantine-casks.py
 
 # Garbage collect generations older than 7 days
 gc:
