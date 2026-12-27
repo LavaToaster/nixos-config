@@ -52,15 +52,20 @@ with pkgs;
   k9s
   kubie
   awscli2
+  ssm-session-manager-plugin
   pipx
   nvd
   bazelisk
   bazel-watcher
+  git-town
+  jujutsu
   lazygit
   fzf
   kubernetes-helm
   argocd
   crossplane-cli
+  # git-credential-manager
+  istioctl
 
   # Programming languages and runtimes
   go
@@ -73,6 +78,7 @@ with pkgs;
 
   # Python packages
   python3
+  uv
   virtualenv
 
   # Productivity

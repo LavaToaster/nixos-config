@@ -11,11 +11,11 @@ _:
   "podman-desktop"
   "jetbrains-toolbox"
   "bruno"
-
+  # "git-credential-manager"
   # Productivity
   "raycast"
   "claude"
-  "claude-code"
+  "claude-code@latest"
 
   # Browsers
   "zen"
@@ -25,9 +25,11 @@ _:
   "microsoft-teams"
   # "microsoft-outlook"
   "microsoft-office"
+  "windows-app"
 
   # Utility
   "1password"
+  "utm"
 
   # Entertainment
   "sonos"
