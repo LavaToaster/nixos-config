@@ -17,8 +17,8 @@ with pkgs;
   gnupg
 
   # Container tools
-  podman
-  podman-compose
+  # podman
+  # podman-compose
 
   # Media-related packages
   fd

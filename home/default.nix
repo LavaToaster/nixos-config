@@ -62,15 +62,53 @@
     ''
   );
 
-  home.activation.podmanCaCert = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+  # Homebrew rather than pkgs.podman: nixpkgs-unstable still ships podman 5.x for
+  # aarch64-darwin, and a 5.x client against a 6.x machine skews the API version.
+  home.activation.podmanMachine = lib.hm.dag.entryAfter [ "writeBoundary" ] (
     let
       sslCertFile = userConfig.sslCertFile or null;
-    in lib.optionalString (sslCertFile != null) ''
+      # podman 6 no longer defaults Rosetta on for applehv; it is only read at machine
+      # creation and on start, so this has to be in place before init runs.
+      containersConf = pkgs.writeText "containers.conf" ''
+        [containers]
+        [engine]
+        env = []
+
+        [machine]
+        rosetta = true
+        [network]
+        [secrets]
+        [configmaps]
+      '';
+      # machine init --import-native-ca ignores admin-added roots in the System
+      # keychain, so the BP CAs have to be written to the anchors directly. A machine
+      # reprovision wipes them, hence the presence check rather than a one-shot.
+      caInject = lib.optionalString (sslCertFile != null) ''
+        anchor=/etc/pki/ca-trust/source/anchors/custom-ca.pem
+        if ! "$podman_bin" machine ssh -- test -f "$anchor" &>/dev/null; then
+          run "$podman_bin" machine ssh -- "sudo tee $anchor > /dev/null" < "${sslCertFile}"
+          run "$podman_bin" machine ssh -- "sudo update-ca-trust"
+        fi
+      '';
+    in ''
+      # machine init shells out to ssh-keygen for the machine keypair
       export PATH="${pkgs.openssh}/bin:$PATH"
-      if ${pkgs.podman}/bin/podman machine inspect 2>/dev/null | ${pkgs.jq}/bin/jq -e '.[0].State == "running"' &>/dev/null; then
-        run ${pkgs.podman}/bin/podman machine ssh -- \
-          "sudo tee /etc/pki/ca-trust/source/anchors/custom-ca.pem > /dev/null" < "${sslCertFile}"
-        run ${pkgs.podman}/bin/podman machine ssh -- "sudo update-ca-trust"
+
+      # Copied rather than symlinked: the machine bind-mounts this directory as
+      # /etc/containers and /nix is not mounted inside it, so a store symlink dangles.
+      run install -Dm644 "${containersConf}" "$HOME/.config/containers/containers.conf"
+
+      podman_bin="/opt/homebrew/bin/podman"
+      if [ -x "$podman_bin" ]; then
+        if ! "$podman_bin" machine inspect podman-machine-default &>/dev/null; then
+          run "$podman_bin" machine init \
+            --cpus 7 \
+            --memory 7630 \
+            --disk-size 93 \
+            --rootful \
+            --now
+        fi
+        ${caInject}
       fi
     ''
   );

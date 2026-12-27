@@ -92,9 +92,12 @@ in
       user_tmp=$(sudo -u ${user} getconf DARWIN_USER_TEMP_DIR)
       ln -sf "''${user_tmp}podman/podman-machine-default-api.sock" /var/run/docker.sock
 
-      # Symlink nix-installed podman to /usr/local/bin so Podman Desktop can find it
-      ln -sf "${pkgs.podman}/bin/podman" /usr/local/bin/podman
-      ln -sf "${pkgs.podman-compose}/bin/podman-compose" /usr/local/bin/podman-compose
+      # Podman Desktop is launched by launchd, which puts neither /opt/homebrew/bin nor
+      # the nix store on PATH; /usr/local/bin is the only Homebrew-adjacent path it sees.
+      # These point at the brew binaries so Desktop and the shell agree on one version.
+      ln -sf /opt/homebrew/bin/podman /usr/local/bin/podman
+      ln -sf /opt/homebrew/bin/podman-compose /usr/local/bin/podman-compose
+
       ln -sf "${pkgs.kubectl}/bin/kubectl" /usr/local/bin/kubectl
       ln -sf "${pkgs.kind}/bin/kind" /usr/local/bin/kind
     '';
