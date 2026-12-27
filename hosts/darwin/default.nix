@@ -27,7 +27,7 @@ in
 
   # Load configuration that is shared across systems
   environment.variables = {
-    DOTNET_ROOT = "/opt/homebrew/opt/dotnet@8/libexec";
+    DOTNET_ROOT = "/usr/local/share/dotnet";
   };
 
   environment.systemPackages =
