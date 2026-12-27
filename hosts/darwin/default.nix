@@ -21,6 +21,10 @@ in
 
   # Turn off NIX_PATH warnings now that we're using flakes
 
+  # Home-manager's completionInit runs compinit itself; without this the system
+  # /etc/zshrc runs a second, redundant compinit on every shell start.
+  programs.zsh.enableGlobalCompInit = false;
+
   # Load configuration that is shared across systems
   environment.variables = {
     DOTNET_ROOT = "/opt/homebrew/opt/dotnet@8/libexec";

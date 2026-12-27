@@ -15,6 +15,28 @@ in
     autocd = true;
     cdpath = [ "~/Projects" ];
 
+    # macOS has no XDG base directories, so establish them (and the compinit
+    # dump location) in .zshenv, which runs before .zshrc's completionInit.
+    envExtra = ''
+      export XDG_CONFIG_HOME="$HOME/.config"
+      export XDG_CACHE_HOME="$HOME/.cache"
+      export XDG_DATA_HOME="$HOME/.local/share"
+
+      export ZSH_CACHE_DIR="$XDG_CACHE_HOME/zsh"
+      export ZCOMPDUMP_PATH="$ZSH_CACHE_DIR/zcompdump"
+    '';
+
+    # Only regenerate compinit dump once a day instead of every shell start
+    completionInit = ''
+      autoload -U compinit
+      [[ -d "$ZSH_CACHE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR"
+      if [[ -n $ZCOMPDUMP_PATH(#qN.mh+1) ]]; then
+        compinit -d "$ZCOMPDUMP_PATH"
+      else
+        compinit -C -d "$ZCOMPDUMP_PATH"
+      fi
+    '';
+
     setOptions = [
       "GLOBDOTS"
       "NO_CASEGLOB"
@@ -72,8 +94,8 @@ in
           fi
 
           # Brew completions (must be on fpath before compinit)
-          if command -v brew &>/dev/null; then
-            fpath+=($(brew --prefix)/share/zsh/site-functions)
+          if [[ -d /opt/homebrew/share/zsh/site-functions ]]; then
+            fpath+=(/opt/homebrew/share/zsh/site-functions)
           fi
 
           if [[ -f /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]]; then
