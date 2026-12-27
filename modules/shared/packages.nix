@@ -77,5 +77,4 @@ with pkgs;
 
   # Productivity
   obsidian
-  d2
 ]

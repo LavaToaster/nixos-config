@@ -22,6 +22,14 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
+    skyhook = {
+      url = "github:skyhook-io/homebrew-tap";
+      flake = false;
+    };
+    azure-kubelogin = {
+      url = "github:Azure/homebrew-kubelogin";
+      flake = false;
+    };
   };
   outputs =
     {
@@ -32,12 +40,18 @@
       homebrew-core,
       homebrew-cask,
       home-manager,
+      skyhook,
+      azure-kubelogin,
       nixpkgs,
     }@inputs:
     let
       system = "aarch64-darwin";
       # SUDO_USER is set by sudo to the invoking user; fall back to USER for non-sudo builds
-      actualUser = let su = builtins.getEnv "SUDO_USER"; in if su != "" then su else builtins.getEnv "USER";
+      actualUser =
+        let
+          su = builtins.getEnv "SUDO_USER";
+        in
+        if su != "" then su else builtins.getEnv "USER";
       privatePath = "/Users/" + actualUser + "/nixos-private";
       userConfig = import (privatePath + "/user.nix");
       user = userConfig.username;
@@ -59,6 +73,8 @@
                 "homebrew/homebrew-core" = homebrew-core;
                 "homebrew/homebrew-cask" = homebrew-cask;
                 "homebrew/homebrew-bundle" = homebrew-bundle;
+                "skyhook-io/homebrew-tap" = skyhook;
+                "Azure/homebrew-kubelogin" = azure-kubelogin;
               };
               mutableTaps = false;
               autoMigrate = true;
