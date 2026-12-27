@@ -34,6 +34,7 @@
     os_icon                 # os identifier
     dir                     # current directory
     vcs                     # git status
+    jj                      # jj change and bookmark (hides vcs in jj repos)
     # =========================[ Line #2 ]=========================
     newline                 # \n
     prompt_char             # prompt symbol
@@ -358,6 +359,12 @@
   function my_git_formatter() {
     emulate -L zsh
 
+    # The jj segment replaces git's status inside a jj repo.
+    if (( $#_my_jj )); then
+      typeset -g my_git_format=
+      return
+    fi
+
     if [[ -n $P9K_CONTENT ]]; then
       # If P9K_CONTENT is not empty, use it. It's either "loading" or from vcs_info (not from
       # gitstatus plugin). VCS_STATUS_* parameters are not available in this case.
@@ -454,6 +461,53 @@
     typeset -g my_git_format=$res
   }
   functions -M my_git_formatter 2>/dev/null
+
+  # Sets _my_jj=(change-id-prefix change-id-rest bookmarks distance flags) for the nearest
+  # jj repo, or () outside one, and hides the vcs segment inside one. Git's status there
+  # comes from gitstatusd, which can't read repos with extensions it doesn't know; the jj
+  # data does not depend on it.
+  typeset -ga _my_jj
+  function _my_jj_precmd() {
+    emulate -L zsh
+    _my_jj=()
+    local root=$PWD
+    until [[ -d $root/.jj ]]; do
+      [[ $root == / ]] && return
+      root=${root:h}
+    done
+    (( $+commands[jj] )) || return
+
+    # --ignore-working-copy: a snapshot from the prompt races with jj commands typed at it
+    # and can leave divergent changes. Everything shown is commit metadata that only jj
+    # commands change, so the last snapshot is accurate.
+    local out
+    out=$(jj --ignore-working-copy --color=never -R $root log --no-graph \
+      -r '@ | (latest(heads(::@ & bookmarks()))::@)' \
+      -T 'change_id.shortest(4).prefix() ++ "\t" ++ change_id.shortest(4).rest() ++ "\t"
+          ++ local_bookmarks.map(|b| b.name() ++ if(!b.synced(), "*")).join(" ") ++ "\t"
+          ++ if(divergent, "d") ++ if(conflict, "c") ++ if(description, "", "n") ++ "\n"' \
+      2>/dev/null) || return
+
+    local -a lines=("${(@f)out}")
+    local -a at=("${(@ps:\t:)lines[1]}") base=("${(@ps:\t:)lines[-1]}")
+    _my_jj=("$at[1]" "$at[2]" "$base[3]" $(( $#lines - 1 )) "$at[4]")
+  }
+  # Prepended rather than add-zsh-hook'd: p10k's precmd is already registered when this file
+  # is sourced and must run after this one, or the first prompt renders without jj info.
+  precmd_functions=(_my_jj_precmd ${precmd_functions:#_my_jj_precmd})
+
+  # Segment for the jj info. Empty outside jj repos, which hides it.
+  function prompt_jj() {
+    (( $#_my_jj )) || return
+    local text="%B%5F${_my_jj[1]}%b%244F${_my_jj[2]}"
+    local bookmarks=${_my_jj[3]//\%/%%}
+    [[ -n $bookmarks ]] && text+=" %76F${bookmarks}"
+    (( _my_jj[4] )) && text+="%f+${_my_jj[4]}"
+    [[ $_my_jj[5] == *d* ]] && text+=" %196F??"
+    [[ $_my_jj[5] == *c* ]] && text+=" %196Fconflict"
+    [[ $_my_jj[5] == *n* ]] && text+=" %178F(no desc)"
+    p10k segment -t "$text"
+  }
 
   # Don't count the number of unstaged, untracked and conflicted files in Git repositories with
   # more than this many files in the index. Negative value means infinity.
