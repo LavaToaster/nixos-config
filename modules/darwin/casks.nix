@@ -3,6 +3,8 @@ _:
 [
   # Development
   # "homebrew/cask/docker"
+  "dotnet-sdk"
+  "dotnet-sdk@8"
   "ghostty"
   "visual-studio-code"
   "zed"

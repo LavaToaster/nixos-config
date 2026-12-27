@@ -23,7 +23,7 @@ in
 
   # Load configuration that is shared across systems
   environment.variables = {
-    DOTNET_ROOT = "${pkgs.dotnet-sdk_8}/share/dotnet";
+    DOTNET_ROOT = "/opt/homebrew/opt/dotnet@8/libexec";
   };
 
   environment.systemPackages =
