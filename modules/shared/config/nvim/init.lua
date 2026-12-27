@@ -502,7 +502,7 @@ vim.lsp.config('lua_ls', {
 })
 
 -- Enable all servers (lspconfig provides their default configs)
-vim.lsp.enable {
+local servers = {
   'gopls',
   'rust_analyzer',
   'ts_ls',
@@ -511,13 +511,14 @@ vim.lsp.enable {
   'terraformls',
   'lua_ls',
 }
+vim.lsp.enable(servers)
 
 -- After Mason finishes installing tools, re-trigger LSP for open buffers
 vim.api.nvim_create_autocmd('User', {
   pattern = 'MasonToolsUpdateCompleted',
   callback = function()
     vim.schedule(function()
-      vim.cmd 'LspStart'
+      vim.lsp.enable(servers)
     end)
   end,
 })
