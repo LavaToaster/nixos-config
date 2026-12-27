@@ -1,15 +1,25 @@
-{ userConfig, ... }:
+{ userConfig, lib, ... }:
 
 let
   name = userConfig.name;
   email = userConfig.email;
 in
 {
+  home.activation.ensureMutableGitConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    touch "$HOME/.gitconfig"
+  '';
+
   programs.git = {
     enable = true;
-    ignores = [ "*.swp" "*.local.json" ];
+    ignores = [
+      "*.swp"
+      "*.local.json"
+    ];
     lfs = {
       enable = true;
+    };
+    signing = {
+      format = "openpgp";
     };
     settings = {
       user = {
@@ -54,6 +64,8 @@ in
           newHighlight = "green bold 22";
         };
       };
+      # credential.helper = "/usr/local/bin/git-credential-manager";
+      # credential.useHttpPath = true;
     };
   };
 }
